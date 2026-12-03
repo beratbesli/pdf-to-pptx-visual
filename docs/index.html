@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <title>PDF to PowerPoint (.pptx) Visual Converter</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Studio Header -->
+    <header class="studio-header">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="3" y="5" width="22" height="16" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2"/>
+            <path d="M11 10h3.6a2.4 2.4 0 0 1 0 4.8H11V10zm0 4.8v3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10 24h8M14 21v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">PDF to PowerPoint (.pptx)</h1>
+          <p class="brand-subtitle">Converts PDF pages into visual slides · Never breaks fonts or backgrounds</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span
+          class="summary-pill header-badge-static"
+          title="All PDF rendering and PowerPoint assembly run locally in your browser — files never leave your device."
+        >100% In-Browser · Private</span>
+        <div id="header-summary-badge" class="summary-pill hidden" aria-live="polite"></div>
+        <a
+          class="btn btn-secondary btn-sm header-release-btn"
+          href="https://github.com/beratbesli/pdf-to-pptx-visual/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Download Windows App (.exe)
+        </a>
+        <button id="clear-all-btn" class="btn btn-ghost hidden" type="button" title="Clear all uploaded PDFs">
+          <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
+            <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Clear All
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast / Error Banner -->
+    <div id="alert-banner" class="alert-banner hidden" role="alert">
+      <span id="alert-message"></span>
+      <button id="alert-close" class="alert-close" type="button" aria-label="Dismiss">×</button>
+    </div>
+
+    <!-- Empty State Dropzone -->
+    <main id="empty-state" class="empty-state">
+      <div id="main-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drag and drop or select PDF files">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="8" y="12" width="48" height="36" rx="5" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2.5"/>
+            <path d="M26 24h7.5a5 5 0 0 1 0 10H26V24zm0 10v7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 53h20M32 48v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>Convert PDF Pages into PowerPoint Slides</h2>
+        <p class="dropzone-desc">
+          Upload a single multi-page PDF or multiple PDFs.<br />
+          Each page is flattened into a <strong>high-resolution slide image</strong> locally in your browser—zero shifted fonts or broken backgrounds.
+        </p>
+        <div class="dropzone-cta">
+          <button id="pick-files-btn" class="btn btn-primary btn-lg" type="button">
+            Select PDF Files
+          </button>
+        </div>
+        <div class="feature-chips">
+          <span class="chip">✓ 16:9 / 4:3 / Match PDF</span>
+          <span class="chip">✓ Lockable slide images</span>
+          <span class="chip">✓ 100% private · Runs in browser</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 2-Column Studio Workspace -->
+    <main id="workspace" class="workspace hidden">
+      <!-- Left Column: Files & Page Gallery -->
+      <section class="gallery-column">
+        <div class="gallery-toolbar">
+          <div id="mini-dropzone" class="mini-dropzone" tabindex="0" role="button">
+            <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
+              <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>Add More PDFs (Drag &amp; Drop or Click)</span>
+          </div>
+        </div>
+
+        <!-- Live Statistics Strip -->
+        <div class="stats-strip" aria-live="polite">
+          <div class="stat-box">
+            <span class="stat-label">Total Slides</span>
+            <strong id="stat-total-slides" class="stat-value">0</strong>
+          </div>
+          <div class="stat-box stat-accent">
+            <span class="stat-label">PDF Files</span>
+            <strong id="stat-file-count" class="stat-value">0</strong>
+          </div>
+          <div class="stat-box stat-success">
+            <span class="stat-label">Aspect Preset</span>
+            <strong id="stat-slide-preset" class="stat-value">Match PDF</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Slide Size</span>
+            <strong id="stat-slide-dims" class="stat-value">—</strong>
+            <span id="stat-slide-pt" class="stat-sub">—</span>
+          </div>
+        </div>
+
+        <div id="files-list" class="files-list"></div>
+      </section>
+
+      <!-- Right Sticky Sidebar: PowerPoint Slide Controls -->
+      <aside class="controls-sidebar">
+        <div class="sidebar-card">
+          <div class="sidebar-header">
+            <span id="ref-section-eyebrow" class="section-eyebrow">REFERENCE &amp; SLIDE SIZE</span>
+            <button id="quick-preview-btn" class="btn btn-sm btn-secondary" type="button">
+              Open Preview
+            </button>
+          </div>
+
+          <div class="ref-summary">
+            <div class="ref-thumb-wrap">
+              <img id="ref-thumb-img" src="" alt="Reference page thumbnail" />
+            </div>
+            <div class="ref-info">
+              <div id="ref-file-name" class="ref-file-name" title="">—</div>
+              <div id="ref-page-label" class="ref-page-label">Page 1</div>
+              <div id="ref-dims-mm" class="ref-dims-mm">—</div>
+              <div id="ref-dims-pt" class="ref-dims-pt">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-card">
+          <div class="control-group">
+            <label class="control-label">Slide Size</label>
+            <div class="pill-row" role="radiogroup" aria-label="Slide Size">
+              <button type="button" class="pill-btn active" data-slide-preset="match_pdf">Match PDF</button>
+              <button type="button" class="pill-btn" data-slide-preset="16:9">16:9 Wide</button>
+              <button type="button" class="pill-btn" data-slide-preset="4:3">4:3 Classic</button>
+              <button type="button" class="pill-btn" data-slide-preset="a4_landscape">A4 Landscape</button>
+              <button type="button" class="pill-btn" data-slide-preset="a4_portrait">A4 Portrait</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">Slide Layout</label>
+            <div class="mode-grid" role="radiogroup" aria-label="Slide Layout">
+              <button type="button" class="mode-card active" data-mode="contain" aria-pressed="true">
+                <svg viewBox="0 0 48 36" class="mode-diagram" aria-hidden="true">
+                  <rect x="2" y="2" width="44" height="32" rx="3" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/>
+                  <rect x="11" y="5" width="26" height="26" rx="2" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span class="mode-title">Fit (Contain)</span>
+                <span class="mode-sub">No cropping</span>
+              </button>
+
+              <button type="button" class="mode-card" data-mode="cover" aria-pressed="false">
+                <svg viewBox="0 0 48 36" class="mode-diagram" aria-hidden="true">
+                  <rect x="2" y="2" width="44" height="32" rx="3" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5"/>
+                  <rect x="6" y="-2" width="36" height="40" rx="2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.5 2" opacity="0.65"/>
+                </svg>
+                <span class="mode-title">Fill &amp; Crop</span>
+                <span class="mode-sub">No margins</span>
+              </button>
+
+              <button type="button" class="mode-card" data-mode="stretch" aria-pressed="false">
+                <svg viewBox="0 0 48 36" class="mode-diagram" aria-hidden="true">
+                  <rect x="2" y="2" width="44" height="32" rx="3" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M16 18H8m0 0l3-3m-3 3l3 3M32 18h8m0 0l-3-3m3 3l-3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="mode-title">Stretch</span>
+                <span class="mode-sub">Exact fill</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="bg-control-group" class="control-group">
+            <label class="control-label">Background Fill</label>
+            <div class="pill-grid bg-grid" role="radiogroup" aria-label="Background Fill">
+              <button type="button" class="pill-btn active" data-bg="auto">Auto Edge</button>
+              <button type="button" class="pill-btn" data-bg="white">White</button>
+              <button type="button" class="pill-btn" data-bg="black">Black</button>
+              <button type="button" class="pill-btn" data-bg="custom">Custom</button>
+            </div>
+            <div id="custom-bg-row" class="custom-color-row hidden">
+              <label for="bg-color-picker">Fill Color:</label>
+              <div class="color-input-wrap">
+                <input type="color" id="bg-color-picker" value="#ffffff" />
+                <span id="bg-color-hex" class="mono-text">#ffffff</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-row-2">
+            <div class="control-group">
+              <label class="control-label">Resolution (DPI)</label>
+              <div class="pill-row" role="radiogroup" aria-label="Resolution">
+                <button type="button" class="pill-btn" data-dpi="150">150</button>
+                <button type="button" class="pill-btn active" data-dpi="200">200</button>
+                <button type="button" class="pill-btn" data-dpi="300">300</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label">Image Format</label>
+              <div class="pill-row" role="radiogroup" aria-label="Image Format">
+                <button type="button" class="pill-btn active" data-format="jpeg">JPEG 92%</button>
+                <button type="button" class="pill-btn" data-format="png">PNG Lossless</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">Options</label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-lock-images" checked />
+              <span>Lock slide images (prevents accidental dragging)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="opt-auto-trim" />
+              <span>Auto-trim outer margins</span>
+            </label>
+          </div>
+
+          <div id="output-mode-group" class="control-group hidden">
+            <label class="control-label">Output Mode (Multi-PDF)</label>
+            <div class="pill-row" role="radiogroup" aria-label="Output Mode">
+              <button type="button" class="pill-btn active" data-output="merged">Single Deck (.pptx)</button>
+              <button type="button" class="pill-btn" data-output="separate">Separate Decks (ZIP)</button>
+            </div>
+          </div>
+
+          <button id="process-btn" class="btn btn-primary btn-export" type="button">
+            Create &amp; Download PowerPoint (.pptx)
+          </button>
+
+          <!-- Progress & Completion Box -->
+          <div id="job-panel" class="job-panel hidden" aria-live="polite">
+            <div class="job-header">
+              <span id="job-status-text">Preparing...</span>
+              <span id="job-percent" class="mono-text">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="job-progress-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div id="job-detail-text" class="job-detail"></div>
+            <div id="job-done-actions" class="job-done-actions hidden">
+              <a id="re-download-link" class="btn btn-secondary btn-sm" href="#" download>
+                Download Again
+              </a>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Hidden File Input -->
+    <input id="file-input" type="file" accept=".pdf,application/pdf" multiple class="sr-only" />
+  </div>
+
+  <!-- Interactive Before / After Slide Preview Modal -->
+  <div id="preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <header class="modal-header">
+        <div>
+          <h3 id="modal-title" class="modal-title">Slide Preview</h3>
+          <p id="modal-subtitle" class="modal-subtitle">—</p>
+        </div>
+        <div class="modal-nav">
+          <button id="modal-prev-btn" class="btn btn-sm btn-ghost" type="button">← Previous</button>
+          <button id="modal-next-btn" class="btn btn-sm btn-ghost" type="button">Next →</button>
+          <button id="modal-close-btn" class="btn btn-sm btn-secondary" type="button" aria-label="Close preview">Close ✕</button>
+        </div>
+      </header>
+
+      <!-- Live Controls Bar inside Modal -->
+      <div class="modal-controls">
+        <div class="modal-ctrl-group">
+          <span class="modal-ctrl-label">Slide:</span>
+          <div class="pill-row compact">
+            <button type="button" class="pill-btn" data-modal-preset="match_pdf">Match PDF</button>
+            <button type="button" class="pill-btn" data-modal-preset="16:9">16:9</button>
+            <button type="button" class="pill-btn" data-modal-preset="4:3">4:3</button>
+            <button type="button" class="pill-btn" data-modal-preset="a4_landscape">A4 Landscape</button>
+            <button type="button" class="pill-btn" data-modal-preset="a4_portrait">A4 Portrait</button>
+          </div>
+        </div>
+
+        <div class="modal-ctrl-group">
+          <span class="modal-ctrl-label">Mode:</span>
+          <div class="pill-row compact">
+            <button type="button" class="pill-btn" data-modal-mode="contain">Fit (Contain)</button>
+            <button type="button" class="pill-btn" data-modal-mode="cover">Fill &amp; Crop</button>
+            <button type="button" class="pill-btn" data-modal-mode="stretch">Stretch</button>
+          </div>
+        </div>
+
+        <div id="modal-bg-group" class="modal-ctrl-group">
+          <span class="modal-ctrl-label">Background:</span>
+          <div class="pill-row compact">
+            <button type="button" class="pill-btn" data-modal-bg="auto">Auto</button>
+            <button type="button" class="pill-btn" data-modal-bg="white">White</button>
+            <button type="button" class="pill-btn" data-modal-bg="black">Black</button>
+            <button type="button" class="pill-btn" data-modal-bg="custom">Custom</button>
+          </div>
+          <input type="color" id="modal-bg-color-picker" class="hidden" value="#ffffff" title="Custom background color" />
+          <span id="detected-bg-badge" class="detected-bg-badge hidden">
+            <span id="detected-bg-swatch" class="color-swatch"></span>
+            <span id="detected-bg-hex" class="mono-text"></span>
+          </span>
+        </div>
+
+        <div class="modal-ctrl-group">
+          <label class="checkbox-row compact-check">
+            <input type="checkbox" id="modal-auto-trim" />
+            <span>Auto-trim Margins</span>
+          </label>
+          <button id="modal-rotate-btn" class="btn btn-sm btn-secondary" type="button">
+            ↻ Rotate 90°
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-compare-grid">
+        <div class="compare-pane">
+          <div class="compare-pane-head">
+            <span>Before — Original</span>
+            <span id="compare-before-dims" class="mono-text">—</span>
+          </div>
+          <div class="studio-mat">
+            <img id="compare-before-img" src="" alt="Original page" />
+          </div>
+        </div>
+
+        <div class="compare-pane">
+          <div class="compare-pane-head">
+            <span>After — PowerPoint Slide</span>
+            <span id="compare-after-dims" class="mono-text">—</span>
+          </div>
+          <div class="studio-mat">
+            <div id="compare-loading" class="compare-loading hidden">Rendering preview...</div>
+            <img id="compare-after-img" src="" alt="PowerPoint slide preview" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/pdf.min.js"></script>
+  <script src="./vendor/pptxgen.bundle.js"></script>
+  <script src="./vendor/jszip.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

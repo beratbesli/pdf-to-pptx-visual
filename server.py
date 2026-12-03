@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -34,7 +35,7 @@ from pptx_engine import (
 
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 STATIC_DIR = BASE_DIR / "static"
 SESSION_ROOT = Path(tempfile.gettempdir()) / "pdf2pptx_sessions"
 
@@ -864,6 +865,24 @@ def get_job_status(job_id: str) -> dict:
             "stats": job["stats"],
             "error": job["error"],
         }
+
+
+def get_completed_job_file(job_id: str) -> tuple[Path, str]:
+    """Return (output_path, download_name) for a completed job."""
+    if not HEX_ID_RE.fullmatch(job_id):
+        raise ValueError("Invalid job ID format.")
+    with STATE_LOCK:
+        job = JOBS.get(job_id)
+        if job is None:
+            raise ValueError("Job not found.")
+        if job["status"] != "completed" or job["output_path"] is None:
+            raise ValueError("Output file is not ready yet.")
+        output_path = Path(job["output_path"])
+        download_name = str(job["download_name"] or "presentation.pptx")
+
+    if not output_path.exists():
+        raise ValueError("Output file not found.")
+    return output_path, download_name
 
 
 @app.get("/api/jobs/{job_id}/download")

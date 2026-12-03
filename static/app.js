@@ -22,6 +22,9 @@
     uploading: false,
     processing: false,
     pollTimer: null,
+    lastCompletedJobId: null,
+    lastDownloadUrl: null,
+    lastDownloadName: null,
     expandedFiles: new Set(),
     options: {
       slide_preset: "match_pdf",
@@ -804,7 +807,27 @@
     }
   }
 
-  function triggerDownload(url, filename) {
+  async function triggerDownload(url, filename, jobId) {
+    if (
+      jobId &&
+      window.pywebview &&
+      window.pywebview.api &&
+      typeof window.pywebview.api.save_job_output === "function"
+    ) {
+      try {
+        const res = await window.pywebview.api.save_job_output(jobId);
+        if (res && res.saved && res.path) {
+          els.jobStatusText.textContent = "Saved!";
+          els.jobDetailText.textContent = `Saved to: ${res.path}`;
+        } else if (res && res.error) {
+          showAlert(res.error);
+        }
+      } catch (err) {
+        showAlert(err.message || "Could not save output file.");
+      }
+      return;
+    }
+
     const link = document.createElement("a");
     link.href = url;
     if (filename) {
@@ -840,6 +863,9 @@
         if (job.status === "completed") {
           const downloadUrl = `/api/jobs/${jobId}/download`;
           const stats = job.stats || {};
+          state.lastCompletedJobId = jobId;
+          state.lastDownloadUrl = downloadUrl;
+          state.lastDownloadName = job.download_name || null;
           els.jobStatusText.textContent = "Completed!";
           els.jobDetailText.textContent = `${stats.file_count || 1} file(s) · ${stats.converted_slides || stats.total_pages || 0} slides created`;
           els.reDownloadLink.href = downloadUrl;
@@ -847,7 +873,7 @@
             els.reDownloadLink.download = job.download_name;
           }
           els.jobDoneActions.classList.remove("hidden");
-          triggerDownload(downloadUrl, job.download_name);
+          await triggerDownload(downloadUrl, job.download_name, jobId);
         } else {
           els.jobStatusText.textContent = "Conversion failed";
           showAlert(job.error || "An error occurred while converting to PowerPoint.");
@@ -918,6 +944,21 @@
     els.clearAllBtn.addEventListener("click", clearAllFiles);
     els.quickPreviewBtn.addEventListener("click", openQuickPreview);
     els.processBtn.addEventListener("click", startConvert);
+    els.reDownloadLink.addEventListener("click", (e) => {
+      if (
+        state.lastCompletedJobId &&
+        window.pywebview &&
+        window.pywebview.api &&
+        typeof window.pywebview.api.save_job_output === "function"
+      ) {
+        e.preventDefault();
+        triggerDownload(
+          state.lastDownloadUrl,
+          state.lastDownloadName,
+          state.lastCompletedJobId
+        );
+      }
+    });
 
     document.querySelectorAll("[data-slide-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {

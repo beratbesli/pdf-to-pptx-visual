@@ -1,6 +1,14 @@
 # PDF to PowerPoint Visual Converter
 
-A standalone, offline-ready local web studio that converts PDF pages into crisp **visual PowerPoint (`.pptx`) slides** — ensuring text fonts never shift, tables never break, and backgrounds remain completely intact.
+A standalone, offline-ready studio that converts PDF pages into crisp **visual PowerPoint (`.pptx`) slides** — ensuring text fonts never shift, tables never break, and backgrounds remain completely intact. Available as an **in-browser web app**, a **standalone Windows desktop executable (`.exe`)**, or a **local Python app**.
+
+## Quick Access
+
+- **Live Web App (No Install Required):** [https://beratbesli.github.io/pdf-to-pptx-visual/](https://beratbesli.github.io/pdf-to-pptx-visual/)
+  - Runs 100% locally inside your browser — PDFs never leave your device.
+- **Windows Desktop App (`.exe`):** [Download Latest Release (`PDF-to-PPTX-Visual.exe`)](https://github.com/beratbesli/pdf-to-pptx-visual/releases/latest)
+  - Opens a native desktop window (no Python installation needed).
+  - *SmartScreen note:* Because this open-source executable is unsigned, Windows Defender SmartScreen may show a warning on first launch — click **More info → Run anyway**, or build the `.exe` directly from source below.
 
 ## Why Visual Slide Conversion?
 
@@ -49,7 +57,15 @@ python -m venv .venv
   .venv/bin/python app.py
   ```
 
-The server binds locally to `http://127.0.0.1:8766` (automatically picking the next open port if busy) and launches your default browser.
+By default, `app.py` binds locally to `http://127.0.0.1:8766` (automatically picking the next open port if busy) and launches a **native desktop window** via `pywebview`. Pass `--browser` to open in your default web browser instead.
+
+### Building the Windows Executable
+
+```powershell
+.venv\Scripts\python.exe build_exe.py
+```
+
+Outputs `dist\PDF-to-PPTX-Visual.exe`.
 
 ## API Overview
 
